@@ -8,25 +8,10 @@ case $BASH_VERSION in
     2.*)
 	:
 	;;
-    3.*|4.*)
+    *)
 	set -o pipefail
 	;;
-    *)
-	echo "unknown bash version $BASH_VERSION"
-	;;
 esac
-
-######################################################################
-# Figure out which known location we're in
-
-function identify_location ()
-{
-    if test -r $HOME/.location; then
-	export LOCATION=`cat $HOME/.location`
-    else
-	export LOCATION="unknown"
-    fi
-}
 
 ######################################################################
 # Setup PS1 variable to define command-line prompt
@@ -179,86 +164,6 @@ function setup_prompt ()
 }
 
 ######################################################################
-# Setup LS_COLORS environment variable to define what colors are used with ls
-
-function setup_ls_colors ()
-{
-    # A color init string consists of one or more of the following
-    # numeric codes:
-
-    # (run /usr/bin/dircolors --print-database for more detail)
-
-    # Attribute codes:
-    # 00=none 01=bold 04=underscore 05=blink 07=reverse 08=concealed
-
-    # Text color codes:
-    # 30=black 31=red 32=green 33=yellow 34=blue 35=magenta 36=cyan 37=white
-
-    # Background color codes:
-    # 40=black 41=red 42=green 43=yellow 44=blue 45=magenta 46=cyan 47=white
-
-    # file types:
-    # no = normal, default
-    # fi = normal file
-    # di = directory
-    # ln = symbolic link
-    # pi = pipe
-    # so = socket
-    # do = door
-    # bd = block device driver
-    # cd = character device driver
-    # or = orphan link to nonexistent file
-    # ex = file with execute permission
-    LS_COLORS='no=00:fi=00:di=01;34:ln=01;36:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:ex=01;32:'
-
-    # file extensions for archive files
-    local archive_style="01;31"
-    local archive_exts="tar tgz arj taz lzh zip z Z gz bz2 deb rpm jar"
-    local ext
-    for ext in $archive_exts; do
-	LS_COLORS="${LS_COLORS}*.${ext}=${archive_style}:"
-    done
-
-    # file extensions for media files
-    local media_style="01;35"
-    local media_exts="jpg jpeg gif bmp pbm pgm ppm pnm tga xbm xpm tif tiff png mpg mpeg avi fli gl dl xcf xwd ogg mp3 wav"
-    local ext
-    for ext in $media_exts; do
-	LS_COLORS="${LS_COLORS}*.${ext}=${media_style}:"
-    done
-
-    LS_COLORS=${LS_COLORS}'*.ps=01:*.pdf=01:'
-
-    export LS_COLORS
-}
-
-######################################################################
-# Setup ARCH enviroment variable giving the host machine's architecture
-
-function setup_arch ()
-{
-    if test -x /bin/arch; then
-	ARCH=`/bin/arch`
-    elif test -x /usr/bin/arch; then
-	ARCH=`/usr/bin/arch`
-    elif test "`uname -m`" = "Power Macintosh"; then
-	ARCH="ppc"
-    else
-	ARCH="unknown"
-    fi
-
-    export ARCH
-}
-
-######################################################################
-# No-op function to facilitate comments in the history files
-
-function histnote ()
-{
-    :
-}
-
-######################################################################
 # No-op function to facilitate comments in the history files
 
 function offtherecord ()
@@ -269,55 +174,13 @@ function offtherecord ()
 }
 
 ######################################################################
-# paginated JSON viewing
-
-function jv ()
-{
-    if test $# -lt 1; then
-	echo "usage: $0 filename" 1>&2
-	return 1
-    fi
-    echo $#
-    jq . < $1 | less
-}
-
-######################################################################
 # main initialization code
 
-export PATH=/usr/local/bin:/usr/bin:/bin:/usr/X11R6/bin:/usr/local/sbin:/usr/sbin:/sbin
-
-umask 022
-
-setup_arch
-identify_location
-
-export MANPATH=/usr/man:/usr/share/man
-export MANPATH=${MANPATH}:/usr/local/share/man:/usr/local/man
-export MANPATH=${MANPATH}:/usr/X11R6/man
-
-# default width to which man pages are formatted
-export MANWIDTH=74
-
-export LD_LIBRARY_PATH=${HOME}/local/${ARCH}/lib
-
-case $ARCH in
-    hp9000s700)
-        export PATH=${PATH}:/opt/aCC/bin:/opt/langtools/bin:/opt/imake/bin:/usr/ucb:/usr/ccs/bin
-        export MANPATH=${MANPATH}:/opt/langtools/share/man:/opt/audio/share/man
-        breaksw
-	;;
-esac
-
-case `uname -s` in
-    Darwin)
-	# Initialize Fink if we're on ppc and it's available
-	if test -r /sw/bin/init.sh; then
-	    . /sw/bin/init.sh
-	fi
-	;;
-esac
-
-export PATH=${HOME}/local/bin:${HOME}/local/${ARCH}/bin:${PATH}
+# Environment shared with zsh: PATH, MANPATH, LS_COLORS, EDITOR, etc.
+# Also sources ~/.shenv_local and ~/.shenv_$LOCATION.
+if test -r ~/.shenv; then
+    . ~/.shenv
+fi
 
 case $- in
     *i*)  # interactive shell
@@ -363,19 +226,10 @@ case $- in
 	PREV_PWD=$PWD
 	PROMPT_COMMAND="echo \"pwd=\$PREV_PWD user=\$USER uid=\$UID //// \`\$GET_LAST_HISTORY_COMMAND\`\" >> $HISTFILERAW; PREV_PWD=\$PWD; GET_LAST_HISTORY_COMMAND='history 1'"
 
-	setup_ls_colors
-
-	if ls -F --color=tty ~/.bashrc > /dev/null 2>&1; then
-	    alias ls='ls -F --color=tty'
-	elif ls -FG ~/.bashrc > /dev/null 2>&1; then
-	    alias ls='ls -FG'
-	elif ls -F ~/.bashrc > /dev/null 2>&1; then
-	    alias ls='ls -F'
+	# aliases and functions shared with zsh
+	if test -r ~/.shaliases; then
+	    . ~/.shaliases
 	fi
-	alias pwd='dirs -l'
-	alias matlab='matlab -nojvm -nosplash'
-
-	alias semacs='emacs --font "-*-LucidaTypewriter-Medium-R-Normal-Sans-12-*-*-*-*-*-*-*"'
 
 	# keep this last
 	if which -i which < /dev/null > /dev/null 2>&1; then
@@ -394,32 +248,8 @@ esac
 ### Output from cron jobs gets sent to $MAILTO
 export MAILTO=rjpcal@gmail.com
 
-export PVM_ROOT=/usr/share/pvm3
-
-export CVS_RSH=ssh
-
-export SVN_EDITOR="emacs -nw"
-
-export EDITOR="emacs -nw"
-
-# to keep case-sensitive sorting for 'ls', for example
-export LC_COLLATE=C
-
-# MATLAB path
-# we don't need to add ${HOME}/matlab because this is done
-# automatically (somehow); if it is added explicitly here, then MATLAB
-# complains of a 'duplicate directory'
-export MATLABPATH=./matlab
-if test -d ${HOME}/science/matlab; then
-    export MATLABPATH="${MATLABPATH}:${HOME}/science/matlab"
-fi
-if test -d ${HOME}/projects/matlab; then
-    export MATLABPATH="${MATLABPATH}:${HOME}/projects/matlab"
-fi
-
-### Source a system-local init file, if it exists, and reset important env vars beforehand
-export CPPFLAGS=""
-export LDFLAGS=""
+### Source bash-specific local init files, if they exist
+### (for settings shared with zsh, prefer ~/.shenv_local and ~/.shenv_$LOCATION)
 if test -r ~/.bashrc_local; then
     . ~/.bashrc_local
 fi
@@ -427,9 +257,3 @@ fi
 if test -r ~/.bashrc_$LOCATION; then
     . ~/.bashrc_$LOCATION
 fi
-
-### Clean up now-unneeded function definitions
-unset -f identify_location
-#unset -f setup_prompt
-unset -f setup_ls_colors
-unset -f setup_arch
