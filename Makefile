@@ -15,11 +15,15 @@ $(HOME)/.gitconfig \
 $(HOME)/.inputrc \
 $(HOME)/.login \
 $(HOME)/.profile \
+$(HOME)/.shaliases \
+$(HOME)/.shenv \
 $(HOME)/.signature \
 $(HOME)/.twmrc \
 $(HOME)/.Xdefaults \
 $(HOME)/.Xmodmap \
 $(HOME)/.Xresources \
+$(HOME)/.zprofile \
+$(HOME)/.zshrc \
 
 DARWIN_TARGETS := \
 $(HOME)/.xinitrc \

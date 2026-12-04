@@ -1,0 +1,142 @@
+# -*- shell-script -*-
+#
+# Shared environment for bash and zsh (installed as ~/.shenv).
+#
+# Rob Peters <rjpeters at klab dot caltech dot edu>
+#
+# Keep this file plain POSIX sh: no arrays, no [[ ]], no bash/zsh-only
+# expansions. bashrc sources it directly; zshrc sources it with
+#     emulate sh -c '. ~/.shenv'
+# so unquoted-variable word splitting works the same in both shells.
+#
+# This runs for every bash startup that reads ~/.bashrc, including
+# non-interactive `ssh host cmd`, so it must stay silent.
+#
+# Machine-local additions go in ~/.shenv_local and ~/.shenv_$LOCATION
+# (sourced at the end; not in the repo).
+######################################################################
+
+######################################################################
+# Which known location are we in? (from ~/.location)
+
+if test -r "$HOME/.location"; then
+    LOCATION=`cat "$HOME/.location"`
+else
+    LOCATION="unknown"
+fi
+export LOCATION
+
+######################################################################
+# ARCH: the host machine's architecture
+
+if test -x /bin/arch; then
+    ARCH=`/bin/arch`
+elif test -x /usr/bin/arch; then
+    ARCH=`/usr/bin/arch`
+elif test "`uname -m`" = "Power Macintosh"; then
+    ARCH="ppc"
+else
+    ARCH="unknown"
+fi
+export ARCH
+
+######################################################################
+# Search paths
+
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/X11R6/bin:/usr/local/sbin:/usr/sbin:/sbin
+
+umask 022
+
+export MANPATH=/usr/man:/usr/share/man
+export MANPATH=${MANPATH}:/usr/local/share/man:/usr/local/man
+export MANPATH=${MANPATH}:/usr/X11R6/man
+
+# default width to which man pages are formatted
+export MANWIDTH=74
+
+export LD_LIBRARY_PATH=${HOME}/local/${ARCH}/lib
+
+case $ARCH in
+    hp9000s700)
+        export PATH=${PATH}:/opt/aCC/bin:/opt/langtools/bin:/opt/imake/bin:/usr/ucb:/usr/ccs/bin
+        export MANPATH=${MANPATH}:/opt/langtools/share/man:/opt/audio/share/man
+        ;;
+esac
+
+case `uname -s` in
+    Darwin)
+        # Initialize Fink if we're on ppc and it's available
+        if test -r /sw/bin/init.sh; then
+            . /sw/bin/init.sh
+        fi
+        ;;
+esac
+
+export PATH=${HOME}/local/bin:${HOME}/local/${ARCH}/bin:${PATH}
+
+######################################################################
+# LS_COLORS: what colors are used with ls (and zsh completion lists)
+#
+# Attribute codes: 00=none 01=bold 04=underscore 05=blink 07=reverse 08=concealed
+# Text colors:     30=black 31=red 32=green 33=yellow 34=blue 35=magenta 36=cyan 37=white
+# Backgrounds:     40=black 41=red 42=green 43=yellow 44=blue 45=magenta 46=cyan 47=white
+# File types: no=normal fi=file di=dir ln=symlink pi=pipe so=socket do=door
+#   bd=block dev cd=char dev or=orphan link ex=executable
+# (run `dircolors --print-database` for more detail)
+
+LS_COLORS='no=00:fi=00:di=01;34:ln=01;36:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:ex=01;32:'
+
+# archive files
+for _ext in tar tgz arj taz lzh zip z Z gz bz2 deb rpm jar; do
+    LS_COLORS="${LS_COLORS}*.${_ext}=01;31:"
+done
+
+# media files
+for _ext in jpg jpeg gif bmp pbm pgm ppm pnm tga xbm xpm tif tiff png \
+            mpg mpeg avi fli gl dl xcf xwd ogg mp3 wav; do
+    LS_COLORS="${LS_COLORS}*.${_ext}=01;35:"
+done
+unset _ext
+
+LS_COLORS=${LS_COLORS}'*.ps=01:*.pdf=01:'
+export LS_COLORS
+
+######################################################################
+# Misc settings
+
+export PVM_ROOT=/usr/share/pvm3
+
+export CVS_RSH=ssh
+
+export SVN_EDITOR="emacs -nw"
+
+export EDITOR="emacs -nw"
+
+# to keep case-sensitive sorting for 'ls', for example
+export LC_COLLATE=C
+
+# MATLAB path
+# we don't need to add ${HOME}/matlab because this is done
+# automatically (somehow); if it is added explicitly here, then MATLAB
+# complains of a 'duplicate directory'
+export MATLABPATH=./matlab
+if test -d ${HOME}/science/matlab; then
+    export MATLABPATH="${MATLABPATH}:${HOME}/science/matlab"
+fi
+if test -d ${HOME}/projects/matlab; then
+    export MATLABPATH="${MATLABPATH}:${HOME}/projects/matlab"
+fi
+
+######################################################################
+# Machine-local init files; reset important env vars beforehand
+
+export CPPFLAGS=""
+export LDFLAGS=""
+
+if test -r ~/.shenv_local; then
+    . ~/.shenv_local
+fi
+
+if test -r ~/.shenv_$LOCATION; then
+    . ~/.shenv_$LOCATION
+fi

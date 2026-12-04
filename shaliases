@@ -1,0 +1,43 @@
+# -*- shell-script -*-
+#
+# Shared interactive aliases and functions for bash and zsh
+# (installed as ~/.shaliases).
+#
+# Like ~/.shenv, keep this plain POSIX sh. bashrc sources it directly;
+# zshrc sources it with `emulate sh -c '. ~/.shaliases'`, which also
+# makes functions defined here run under sh rules in zsh.
+#
+# Only sourced by interactive shells.
+######################################################################
+
+if ls -F --color=tty / > /dev/null 2>&1; then
+    alias ls='ls -F --color=tty'
+elif ls -FG / > /dev/null 2>&1; then
+    alias ls='ls -FG'
+elif ls -F / > /dev/null 2>&1; then
+    alias ls='ls -F'
+fi
+
+alias pwd='dirs -l'
+alias matlab='matlab -nojvm -nosplash'
+alias semacs='emacs --font "-*-LucidaTypewriter-Medium-R-Normal-Sans-12-*-*-*-*-*-*-*"'
+
+######################################################################
+# No-op function to facilitate comments in the history files
+
+histnote ()
+{
+    :
+}
+
+######################################################################
+# paginated JSON viewing
+
+jv ()
+{
+    if test $# -lt 1; then
+        echo "usage: jv filename" 1>&2
+        return 1
+    fi
+    jq . < "$1" | less
+}
